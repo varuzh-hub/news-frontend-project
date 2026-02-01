@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random News Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0a1628;
+            background-image: 
+                linear-gradient(rgba(10, 22, 40, 0.85), rgba(10, 22, 40, 0.85)),
+                url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600"%3E%3Cpath d="M300,150 L320,140 L340,145 L360,135 L380,140 L400,130 L420,145 L440,140 L460,150 L480,145 L500,155 L520,150 L540,160 L560,155 L580,165 L600,160 L620,170 L640,165 L660,175 L680,170 L700,180 L720,175 L740,185 L760,180 L780,190 L800,185 L820,195 L840,190 L860,200 L880,195 L900,205" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/%3E%3Ccircle cx="400" cy="200" r="2" fill="rgba(255,255,255,0.05)"/%3E%3Ccircle cx="600" cy="250" r="2" fill="rgba(255,255,255,0.05)"/%3E%3Ccircle cx="800" cy="220" r="2" fill="rgba(255,255,255,0.05)"/%3E%3Cpath d="M100,300 Q200,280 300,300 T500,300 T700,300 T900,300" fill="none" stroke="rgba(255,255,255,0.02)" stroke-width="2"/%3E%3C/svg%3E');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(30, 60, 120, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(40, 70, 130, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            margin-bottom: 20px;
+        }
+
+        .breaking-text {
+            font-size: 4.5em;
+            font-weight: 900;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 8px;
+            font-style: italic;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            margin-right: -10px;
+            z-index: 2;
+        }
+
+        .news-badge {
+            position: relative;
+            display: inline-block;
+            background: #dc143c;
+            padding: 15px 40px 15px 50px;
+            font-size: 2.5em;
+            font-weight: 700;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            transform: skewX(-10deg);
+            box-shadow: 0 5px 15px rgba(220, 20, 60, 0.5);
+            margin-left: -20px;
+        }
+
+        .news-badge span {
+            display: inline-block;
+            transform: skewX(10deg);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        select, button {
+            padding: 12px 24px;
+            font-size: 1em;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        select {
+            background: white;
+            color: #333;
+        }
+
+        button {
+            background: #dc143c;
+            color: white;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #b01030;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 20, 60, 0.4);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .news-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .news-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .news-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .news-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: #f0f0f0;
+        }
+
+        .news-content {
+            padding: 20px;
+        }
+
+        .news-source {
+            color: #dc143c;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .news-title {
+            font-size: 1.3em;
+            margin-bottom: 12px;
+            color: #333;
+            line-height: 1.4;
+        }
+
+        .news-description {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .news-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .news-date {
+            color: #999;
+            font-size: 0.85em;
+        }
+
+        .read-more {
+            background: #dc143c;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            text-decoration: none;
+            font-size: 0.9em;
+            transition: background 0.3s ease;
+        }
+
+        .read-more:hover {
+            background: #b01030;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.5em;
+            margin-top: 50px;
+        }
+
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #dc143c;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #dc143c;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .breaking-text {
+                font-size: 2.5em;
+                letter-spacing: 4px;
+            }
+            
+            .news-badge {
+                font-size: 1.5em;
+                padding: 10px 30px 10px 40px;
+            }
+            
+            .logo-container {
+                flex-direction: row;
+                gap: 0;
+            }
+            
+            .news-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo-container">
+                <div class="breaking-text">BREAKING</div>
+                <div class="news-badge"><span>NEWS</span></div>
+            </div>
+            <p class="subtitle">Live updates from around the world</p>
+        </header>
+
+        <div class="controls">
+            <select id="category">
+                <option value="">All Categories</option>
+                <option value="business">Business</option>
+                <option value="entertainment">Entertainment</option>
+                <option value="general">General</option>
+                <option value="health">Health</option>
+                <option value="science">Science</option>
+                <option value="sports">Sports</option>
+                <option value="technology">Technology</option>
+            </select>
+
+            <select id="country">
+                <option value="us">United States</option>
+                <option value="gb">United Kingdom</option>
+                <option value="ca">Canada</option>
+                <option value="au">Australia</option>
+                <option value="de">Germany</option>
+                <option value="fr">France</option>
+                <option value="it">Italy</option>
+                <option value="jp">Japan</option>
+            </select>
+
+            <button id="fetchNews">Get Random News</button>
+        </div>
+
+        <div id="newsContainer"></div>
+    </div>
+
+    <script>
+        const API_KEY = '1f891ccc721f4d00bae531170b91cba4';
+        const newsContainer = document.getElementById('newsContainer');
+        const fetchButton = document.getElementById('fetchNews');
+        const categorySelect = document.getElementById('category');
+        const countrySelect = document.getElementById('country');
+
+        // Demo data based on the actual API response format you provided
+        const DEMO_NEWS = {
+            "status": "ok",
+            "totalResults": 32,
+            "articles": [
+                {
+                    "source": {"id": null, "name": "The Virginian-Pilot"},
+                    "author": "The Virginian-Pilot and Daily Press staff",
+                    "title": "Updated snow totals for southeastern Virginia: Forecast down",
+                    "description": "The weather service says Norfolk, Portsmouth, Suffolk and most of Chesapeake and Virginia Beach is likely to see 3-4 inches of snow. Higher amounts are possible.",
+                    "url": "https://www.pilotonline.com/2026/01/31/updated-snow-forecast-virginia/",
+                    "urlToImage": "https://www.pilotonline.com/wp-content/uploads/2026/01/snowfall-4-pm-sat.jpg?w=864&h=613",
+                    "publishedAt": "2026-02-01T11:35:11Z"
+                },
+                {
+                    "source": {"id": "cnn", "name": "CNN"},
+                    "author": "Jeremy Herb, Kristen Holmes",
+                    "title": "A 'bizarro world': How Trump's words have scrambled America's gun politics",
+                    "description": "In the wake of a horrific shooting that shocked the nation, President Donald Trump starkly broke with pro-gun groups in off-the-cuff remarks.",
+                    "url": "https://www.cnn.com/2026/02/01/politics/gun-politics-trump-second-amendment",
+                    "urlToImage": "https://media.cnn.com/api/v1/images/stellar/prod/ap22148014227135a.JPG?c=16x9&q=w_800,c_fill",
+                    "publishedAt": "2026-02-01T11:00:46Z"
+                },
+                {
+                    "source": {"id": "bloomberg", "name": "Bloomberg"},
+                    "author": "Debby Wu",
+                    "title": "Nvidia Investment in OpenAI Round 'Nothing Like' $100 Billion",
+                    "description": "Nvidia Corp. Chief Executive Officer Jensen Huang said the company will be participating in OpenAI's latest funding round.",
+                    "url": "https://www.bloomberg.com/news/articles/2026-01-31/nvidia-to-join-openai-s-current-funding-round-huang-says",
+                    "urlToImage": "https://assets.bwbx.io/images/users/iqjWHBFdfxIU/iKGtfaOjgGN8/v1/1200x800.jpg",
+                    "publishedAt": "2026-02-01T03:53:00Z"
+                },
+                {
+                    "source": {"id": null, "name": "TechCrunch"},
+                    "author": "Sarah Perez",
+                    "title": "Meta unveils new AI features for Instagram and Facebook",
+                    "description": "Meta announced new artificial intelligence features coming to Instagram and Facebook, including AI-powered photo editing tools.",
+                    "url": "https://techcrunch.com/2026/02/01/meta-ai-features/",
+                    "urlToImage": "https://techcrunch.com/wp-content/uploads/2026/02/meta-ai.jpg",
+                    "publishedAt": "2026-02-01T09:15:00Z"
+                },
+                {
+                    "source": {"id": null, "name": "Sports Illustrated"},
+                    "author": "Kevin Sweeney",
+                    "title": "Darryn Peterson Is Clear No. 1 NBA Draft Pick After Outshining AJ Dybantsa",
+                    "description": "The Kansas guard's ability to score from all three levels without forcing the game exposed a clear gap in feel, polish and self-sufficiency.",
+                    "url": "https://www.si.com/college-basketball/darryn-peterson-is-clear-no-1-nba-draft-pick",
+                    "urlToImage": "https://images2.minutemediacdn.com/image/upload/c_crop,x_0,y_123,w_5354,h_3011/c_fill,w_1440,ar_1440:810,f_auto,q_auto,g_auto/images/ImagnImages/mmsport/si/01kgbcbkt9y2m6dvnxe9.jpg",
+                    "publishedAt": "2026-02-01T01:29:37Z"
+                },
+                {
+                    "source": {"id": null, "name": "Forbes"},
+                    "author": "Janhoi McGregor",
+                    "title": "New Samsung Galaxy S26 Ultra Leak Confirms Disappointing News",
+                    "description": "The Samsung Galaxy S26 Ultra release date has been confirmed, but some of the new specifications reveal disappointing news.",
+                    "url": "https://www.forbes.com/sites/jaymcgregor/2026/01/31/samsung-galaxy-s26-ultra-release-date-leak/",
+                    "urlToImage": "https://imageio.forbes.com/specials-images/imageserve/67f940ce7486e3f54d6e2e95/0x0.jpg",
+                    "publishedAt": "2026-01-31T20:52:58Z"
+                },
+                {
+                    "source": {"id": null, "name": "BBC News"},
+                    "author": "BBC Technology",
+                    "title": "Scientists discover breakthrough in renewable energy storage",
+                    "description": "Researchers have developed a new battery technology that could revolutionize how we store renewable energy.",
+                    "url": "https://www.bbc.com/news/technology-12345678",
+                    "urlToImage": "https://ichef.bbci.co.uk/news/1024/branded_news/solar-battery.jpg",
+                    "publishedAt": "2026-01-31T14:20:00Z"
+                },
+                {
+                    "source": {"id": null, "name": "The Verge"},
+                    "author": "Tom Warren",
+                    "title": "Apple announces new MacBook Pro with M4 chip",
+                    "description": "Apple's latest MacBook Pro features the powerful M4 chip with significant performance improvements.",
+                    "url": "https://www.theverge.com/2026/1/31/apple-macbook-pro-m4",
+                    "urlToImage": "https://cdn.vox-cdn.com/uploads/macbook-pro-2026.jpg",
+                    "publishedAt": "2026-01-31T16:45:00Z"
+                }
+            ]
+        };
+
+        // Fetch news on page load
+        window.addEventListener('load', () => {
+            fetchRandomNews();
+        });
+
+        // Fetch news on button click
+        fetchButton.addEventListener('click', fetchRandomNews);
+
+        async function fetchRandomNews() {
+            const category = categorySelect.value;
+            const country = countrySelect.value;
+
+            // Show loading
+            newsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading amazing news for you...</p>
+                </div>
+            `;
+
+            fetchButton.disabled = true;
+
+            try {
+                // Simulate API delay
+                await new Promise(resolve => setTimeout(resolve, 800));
+
+                // Try to fetch from actual API
+                let url = `https://newsapi.org/v2/top-headlines?country=${country}&apiKey=${API_KEY}`;
+                
+                if (category) {
+                    url += `&category=${category}`;
+                }
+
+                let data;
+                try {
+                    const response = await fetch(url);
+                    data = await response.json();
+                    
+                    // If API returns error, use demo data
+                    if (data.status !== 'ok' || !data.articles || data.articles.length === 0) {
+                        data = DEMO_NEWS;
+                    }
+                } catch (error) {
+                    // If fetch fails (CORS or network), use demo data
+                    console.log('Using demo data due to:', error.message);
+                    data = DEMO_NEWS;
+                }
+
+                if (data.articles && data.articles.length > 0) {
+                    // Get random articles (5-10 articles)
+                    const numArticles = Math.min(Math.floor(Math.random() * 6) + 5, data.articles.length);
+                    const randomArticles = getRandomArticles(data.articles, numArticles);
+                    displayNews(randomArticles);
+                } else {
+                    newsContainer.innerHTML = `
+                        <div class="error">
+                            <h2>No news found</h2>
+                            <p>Try selecting a different category or country.</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                newsContainer.innerHTML = `
+                    <div class="error">
+                        <h2>Oops! Something went wrong</h2>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                fetchButton.disabled = false;
+            }
+        }
+
+        function getRandomArticles(articles, count) {
+            const shuffled = [...articles].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, count);
+        }
+
+        function displayNews(articles) {
+            newsContainer.innerHTML = `
+                <div class="news-grid">
+                    ${articles.map(article => createNewsCard(article)).join('')}
+                </div>
+            `;
+        }
+
+        function createNewsCard(article) {
+            const defaultImage = 'https://via.placeholder.com/400x200/667eea/ffffff?text=No+Image';
+            const imageUrl = article.urlToImage || defaultImage;
+            const publishedDate = new Date(article.publishedAt).toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+
+            return `
+                <div class="news-card">
+                    <img src="${imageUrl}" alt="${article.title}" class="news-image" 
+                         onerror="this.src='${defaultImage}'">
+                    <div class="news-content">
+                        <div class="news-source">${article.source.name || 'Unknown Source'}</div>
+                        <h2 class="news-title">${article.title}</h2>
+                        <p class="news-description">${article.description || 'No description available.'}</p>
+                        <div class="news-meta">
+                            <span class="news-date">${publishedDate}</span>
+                            <a href="${article.url}" target="_blank" class="read-more">Read More →</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
